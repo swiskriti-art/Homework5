@@ -144,21 +144,21 @@ st_combined_f |>
   summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
                                                 "median" = median,
                                                 "var" = var),
-                   .names = "{.fn}_{.col}")) |>
+                   .names = "{.fn}_{.col}"))
 
 st_combined_f |>
   filter(sex == "M") |>
   summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
                                                 "median" = median,
                                                 "var" = var),
-                   .names = "{.fn}_{.col}")) |>
+                   .names = "{.fn}_{.col}"))
 
 st_combined_f |>
   filter(sex == "F") |>
   summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
                                                 "median" = median,
                                                 "var" = var),
-                   .names = "{.fn}_{.col}")) |>
+                   .names = "{.fn}_{.col}"))
 
 ```
 
