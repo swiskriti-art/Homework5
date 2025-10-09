@@ -1,0 +1,278 @@
+---
+title: "Homework 5"
+format: html
+editor: visual
+---
+
+loading libary tidyverse
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+library (psych)
+```
+
+Reading csv files
+
+```{r}
+st_por_tbl <- read_csv2("student-por.csv")
+st_mat_tbl <- read_csv2("student-mat.csv")
+spec(st_por_tbl)
+spec(st_mat_tbl)
+```
+
+Merging both csv data files using inner join function
+
+```{r}
+st_combined_b <- inner_join(st_por_tbl,
+          st_mat_tbl,
+          by=c("school","sex","age","address","famsize","Pstatus","Medu","Fedu",
+                "Mjob","Fjob","reason","nursery","internet")
+          )
+          
+
+```
+
+There is warning running the above code saying "Detected an unexpected many-to-many relationship between `x` and `y`".
+
+```{r}
+st_combined <- inner_join(st_por_tbl,
+          st_mat_tbl,
+          by=c("school","sex","age","address","famsize","Pstatus","Medu","Fedu","Mjob","Fjob","reason","guardian","traveltime","studytime","failures","schoolsup","famsup","activities","nursery","higher","internet","romantic","famrel","freetime","goout","Dalc","Walc","health"))
+
+st_combined
+
+```
+
+Creating a function to add four categorical variables: `school, famsize, Pstatus, Mjob`
+
+```{r}
+add_factor <- function(tbl){
+  tbl <- tbl |> 
+        mutate(school = factor(school, levels = c("GP","MS"), 
+                       labels = c("Gabriel Pereira", "Mousinho da Silveira")),
+         famsize = as.factor(famsize),
+         Pstatus = factor(Pstatus, levels=c("T", "A"), labels = c("living together","apart")), 
+         sex = as.factor(sex))
+  return(tbl)
+  
+}
+st_por_tbl_f <- add_factor(st_por_tbl) 
+st_mat_tbl_f <- add_factor(st_mat_tbl)
+st_combined_f <- add_factor(st_combined)
+st_combined_f
+```
+
+Summarizing the data and getting the missing values
+
+```{r}
+psych::describe(st_combined_f)
+```
+
+```{r}
+sum_na <- function (column){
+  sum(is.na(column))
+}
+na_counts <- st_combined_f |>
+  summarize(across(everything(),sum_na))
+sum(na_counts)
+```
+
+Looking at the summary data and missing data counts there are no missing values. The data also make sense.
+
+Creating one way, two way and three-way contingency table
+
+```{r}
+table(st_combined_f$sex)
+table(st_combined_f$sex, st_combined_f$school)
+three_way <- table(st_combined_f$sex, st_combined_f$school, st_combined_f$Pstatus)
+three_way
+```
+
+**One way contingency table** shows total Female population is more than total number of male population.it also shows there is not much difference in the number of male and female students.
+
+**Two way contingency table** shows both school Gabriel Pereira (GP) and Mousinho da Silveira (MS) have female population is more than male.
+
+**Three way contingency table** shows most of the students' parents are living together in both schools than parents living apart. Also the proportion of male and female students are same for both "living together" and "apart" parent's cohabitation status.
+
+Conditional two-way table using subsetting(`filter`) of data and subsetting after creating table
+
+```{r}
+filtered <- st_combined_f |> filter(Pstatus == "apart")
+table(filtered$sex, filtered$school)
+three_way[,,"apart"]
+three_way[,, "living together"]
+```
+
+creating two-way contingency table from using group_by, summarize and pivot_wider
+
+```{r}
+st_combined_f |>
+group_by(sex, school, Pstatus) |>
+summarize(count = n()) |>
+pivot_wider(names_from =school, values_from = count)      
+```
+
+Creating a side by side bar chart for sex and school
+
+```{r}
+ggplot(data = st_combined_f,
+       aes(x = sex, fill = school)) +
+  geom_bar(position = "dodge") +
+  labs(x = "Sex", y = "Count", title = "Student count by sex side-by-side")
+
+#g + geom_bar()+
+  #labs(x="sex", y="count")+
+  #scale_fill_discrete("school")
+       
+
+
+```
+
+Stacked bar chart
+
+```{r}
+ggplot(data = st_combined_f,
+       aes(x = sex, fill = school)) +
+  geom_bar() +
+  labs(x = "Sex", y = "Count", title = "Student count by sex stacked")
+```
+
+# Numerical variables
+
+Finding center and spread for variables age, absences and Portuguese G3 score
+
+```{r}
+st_combined_f |>
+  summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
+                                                "median" = median,
+                                                "var" = var),
+                   .names = "{.fn}_{.col}"))
+st_combined_f |>
+  filter(sex == "M") |>
+  summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
+                                                "median" = median,
+                                                "var" = var),
+                   .names = "{.fn}_{.col}"))
+
+st_combined_f |>
+  filter(sex == "F") |>
+  summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
+                                                "median" = median,
+                                                "var" = var),
+                   .names = "{.fn}_{.col}"))
+
+```
+
+From the above summaries:
+
+-   Among all students, the mean and median age is 16 which shows that the age is equally distributed around the age of 16. On average students are absent for around 3.2 days with half of the students absent for 2 days. The variance in age is just around 1 year from the mean age.
+
+-    Among **female students** it shows that the average age of the student is 16 with half of the students' age being 17. On average students are absent for around 3.5 days with half of the students absent for 2 days. For the Portuguese G3 score, since the mean and median score is same, the scores are evenly distributed from the mean score of 13.
+
+Finding center and spread for variables age, absences and G3 grouped by school
+
+```{r}
+st_combined_f |>
+  group_by(school) |>
+  summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
+                                                "median" = median,
+                                                "var" = var),
+                   .names = "{.fn}_{.col}"))
+
+```
+
+From the above summary,
+
+-   For Gabriel Pereira school half of the students are below or above the age of 16 where as for Mousinho school the median age is 18 that means Moushinho have older students than Gabriel Pereira school.
+
+-   The variance of the G3 score for Gabriel Pereira school is higher than Moushinho school meaning the Mouahinho's scores are more distributed than Gabriel Pereira's scores
+
+Finding center and spread for variables age, absences and Math G3 scores grouped by school, sex
+
+```{r}
+st_combined_f |>
+  group_by(school, sex) |>
+  summarize(across(c(age, absences.y, G3.y), .fns = list("mean" = mean,
+                                                "median" = median,
+                                                "var" = var),
+                   .names = "{.fn}_{.col}"))
+```
+From the above summary:
+-   It shows that Mousinho da Silverira school has low absence rate for both male and female students.
+-   For Mousinho school female students absence rate is very low compared to male students absence rate (0 vs 3.5) for math
+```{r}
+st_combined_f |>
+  summarize(across(c(age, absences.x, absences.y, G1.x, G1.y, G2.x, G2.y, G3.x, G3.y)), .fns=c(cor))
+```
+
+Histogram of age by school
+
+```{r}
+ggplot(st_combined_f, aes(x = age)) +
+  geom_histogram(alpha = 0.5, aes(fill = school)) +
+  labs(title = "Histogram of age by school")
+```
+From the above histogram we can see that number of students in Mousinho school is very low than Gabriel school and also the age of students in Mousinho is higher starting at 17.
+
+```{r}
+ggplot(st_combined_f, aes(x = G1.x)) +
+  geom_density(alpha = 0.5, aes(fill = school)) +
+  labs(title = "Density of Portugese G1 by school")
+
+```
+From the above density function we can see that for Gabriel school the Portuguese G1 scores are less distributed than Mousinho indicating that Gabriel school's score is more predictable. 
+
+Box plot of student age by school
+
+```{r}
+ggplot(st_combined_f) +
+  geom_boxplot(aes(x= school, y = age, fill = school)) +
+  labs(title = "Box plot of student age by school")
+```
+From the above box plot we can se that the for Mousinho school's students age is higher than Gabriel school's students. Also Gabriel school has students having very high age as out-liers.   
+
+Scatter plots relating to Portuguese G3 variable
+
+```{r}
+ggplot(st_combined_f,
+       aes(x = absences.x, y = G3.x, color = Pstatus)) +
+  geom_point() +
+  labs(y= "Portuguese G3", title = "Portuguese G3 score for absences by Parents' cohabitation")
+```
+From the the above scatter chart, we can say that students whose parents are living together have low absence rate and higher scores on average. 
+
+```{r}
+ggplot(st_combined_f,
+       aes(x = age, y = G3.y, color = school)) +
+  geom_point() +
+  labs(y = "Math G3", title = "Math G3 score for age by school")
+```
+From the above scatter chart, we can't see any relation for Math G3 scores and age for both schools.  
+
+Scatter plot with faceting
+
+```{r}
+ggplot(st_combined_f,
+       aes(x = absences.x, y = G3.x, color = Pstatus)) +
+  geom_point() +
+  facet_wrap(~ school)+
+  labs(y= "Portuguese G3", title = "Portuguese G3 score for absences by Parents' cohabitation")
+```
+From the above scatter plot we can say that students whose parents live together have low absences and high scores.
+```{r}
+ggplot(st_combined_f,
+       aes(x = age, y = G3.y, color = famsize)) +
+  geom_point() +
+  facet_wrap(~ sex) +
+  labs(y = "Math G3", title = "Math G3 score for age by family size")
+```
+From the above graph, all the points are evenly scattered for each age group and Math G3 scores and so can't make any corelation for Math G3 scores against age and family size.
+```{r}
+ggplot(st_combined_f,
+       aes(x = absences.x, y = G3.x, color = Pstatus)) +
+  geom_point() +
+  facet_grid(school ~ famsize)+
+  labs(y= "Portuguese G3", title = "Portuguese G3 score for absences by Parents' cohabitation")
+```
+From the above combination scatter graph, we can say that there is no relation between family size and Portuguese G3 scores and parents living together or apart. 
