@@ -80,6 +80,8 @@ sum(na_counts)
 
 Looking at the summary data and missing data counts there are no missing values. The data also make sense.
 
+# Categorical Variables
+
 Creating one way, two way and three-way contingency table
 
 ```{r}
@@ -147,20 +149,24 @@ st_combined_f |>
   summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
                                                 "median" = median,
                                                 "var" = var),
-                   .names = "{.fn}_{.col}"))
+                   .names = "{.fn}_{.col}")) |>
+  view()
+
 st_combined_f |>
   filter(sex == "M") |>
   summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
                                                 "median" = median,
                                                 "var" = var),
-                   .names = "{.fn}_{.col}"))
+                   .names = "{.fn}_{.col}")) |>
+  view()
 
 st_combined_f |>
   filter(sex == "F") |>
   summarize(across(c(age, absences.x, G3.x), .fns = list("mean" = mean,
                                                 "median" = median,
                                                 "var" = var),
-                   .names = "{.fn}_{.col}"))
+                   .names = "{.fn}_{.col}")) |>
+  view()
 
 ```
 
