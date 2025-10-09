@@ -123,11 +123,6 @@ ggplot(data = st_combined_f,
   geom_bar(position = "dodge") +
   labs(x = "Sex", y = "Count", title = "Student count by sex side-by-side")
 
-#g + geom_bar()+
-  #labs(x="sex", y="count")+
-  #scale_fill_discrete("school")
-       
-
 
 ```
 
@@ -150,7 +145,6 @@ st_combined_f |>
                                                 "median" = median,
                                                 "var" = var),
                    .names = "{.fn}_{.col}")) |>
-  view()
 
 st_combined_f |>
   filter(sex == "M") |>
@@ -158,7 +152,6 @@ st_combined_f |>
                                                 "median" = median,
                                                 "var" = var),
                    .names = "{.fn}_{.col}")) |>
-  view()
 
 st_combined_f |>
   filter(sex == "F") |>
@@ -166,7 +159,6 @@ st_combined_f |>
                                                 "median" = median,
                                                 "var" = var),
                    .names = "{.fn}_{.col}")) |>
-  view()
 
 ```
 
